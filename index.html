@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="km"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>English VK</title><meta name="theme-color" content="#1d4ed8">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;600;800&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* one column: lesson picker, then three study modes */
+:root{--bg:#f3f6fb;--card:#fff;--fg:#14213d;--mut:#55627d;--line:#d5deee;--acc:#1d4ed8;--on:#fff;--ok:#0f7a4a;--bad:#c02a2a;--en:'Space Grotesk',sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1524;--card:#182138;--fg:#e8edf8;--mut:#a3b0cc;--line:#2b3757;--acc:#8fb0ff;--on:#0f1524;--ok:#5ad29b;--bad:#ff8d8d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1524;--card:#182138;--fg:#e8edf8;--mut:#a3b0cc;--line:#2b3757;--acc:#8fb0ff;--on:#0f1524;--ok:#5ad29b;--bad:#ff8d8d;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.8 'Noto Sans Khmer',sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:620px;margin:auto;padding-block:24px 48px;display:grid;gap:16px}
+h1{margin:0;font-size:1.7rem;line-height:1.5}p{margin:0}.mut{color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 14px;cursor:pointer}
+button[aria-pressed="true"],button.main{background:var(--acc);color:var(--on);border-color:var(--acc)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px}
+.en{font-family:var(--en);font-size:1.25rem;font-weight:700}
+.word{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px}
+.word>div{min-width:0}
+input{font:500 1.2rem var(--en);width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+#target{font:700 1.5rem var(--en);letter-spacing:.03em;overflow-wrap:anywhere}
+.ok{color:var(--ok)}.bad{color:var(--bad);text-decoration:underline}
+</style>
+<style>body{margin:0}</style></head><body><main>
+<header><h1>English VK</h1><p class="mut">រើសមេរៀន រួចរៀនពាក្យ ធ្វើតេស្ត និងហាត់ចុច។</p></header>
+<nav class="row" id="lessons" aria-label="មេរៀន"></nav>
+<div class="row" id="modes" aria-label="របៀបរៀន"></div>
+<section class="card" id="view" aria-live="polite"></section>
+<footer class="mut"><a href="privacy.html" style="color:inherit">Privacy policy</a></footer>
+</main>
+<script>
+const L=[
+["ការស្វាគមន៍",[["Hello","សួស្តី"],["Good morning","អរុណសួស្តី"],["How are you?","អ្នកសុខសប្បាយទេ?"],["My name is Dara.","ខ្ញុំឈ្មោះ ដារ៉ា។"],["Thank you","អរគុណ"],["Goodbye","លាហើយ"]]],
+["កុំព្យូទ័រ",[["keyboard","ក្ដារចុច"],["mouse","កណ្ដុរកុំព្យូទ័រ"],["screen","អេក្រង់"],["file","ឯកសារ"],["save","រក្សាទុក"],["password","ពាក្យសម្ងាត់"]]],
+["ការងារ",[["I have a meeting.","ខ្ញុំមានការប្រជុំ។"],["Can you help me?","តើអ្នកអាចជួយខ្ញុំបានទេ?"],["Please send the email.","សូមផ្ញើអ៊ីមែល។"],["I am busy today.","ថ្ងៃនេះខ្ញុំរវល់។"],["See you tomorrow.","ជួបគ្នាថ្ងៃស្អែក។"],["How much is it?","តម្លៃប៉ុន្មាន?"]]],
+["លេខ",[["one","មួយ"],["two","ពីរ"],["three","បី"],["ten","ដប់"],["twenty","ម្ភៃ"],["one hundred","មួយរយ"]]],
+["គ្រួសារ",[["mother","ម្ដាយ"],["father","ឪពុក"],["brother","បង ឬប្អូនប្រុស"],["sister","បង ឬប្អូនស្រី"],["son","កូនប្រុស"],["daughter","កូនស្រី"]]],
+["ផ្សារ",[["I want this one.","ខ្ញុំចង់បានមួយនេះ។"],["It is too expensive.","វាថ្លៃពេក។"],["Can you lower the price?","អាចបញ្ចុះតម្លៃបានទេ?"],["Do you have water?","អ្នកមានទឹកទេ?"],["I will pay now.","ខ្ញុំនឹងបង់ប្រាក់ឥឡូវ។"],["No, thank you.","ទេ អរគុណ។"]]]];
+const M=["ពាក្យ","តេស្ត","ហាត់ចុច"];
+let l=0,m=0,i=0,score=0,best={};
+try{best=JSON.parse(localStorage.getItem('best')||'{}')}catch(e){}
+const $=id=>document.getElementById(id), v=$('view');
+function el(t,txt,c){const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e}
+function btn(txt,fn,c){const b=el('button',txt,c);b.type='button';b.onclick=fn;return b}
+function tabs(box,names,cur,fn){box.replaceChildren(...names.map((n,k)=>{const b=btn(n,()=>fn(k));b.setAttribute('aria-pressed',k===cur);return b}))}
+function go(){i=0;score=0;draw()}
+function say(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.85;speechSynthesis.speak(u)}
+function draw(){
+tabs($('lessons'),L.map(x=>x[0]),l,k=>{l=k;go()});
+tabs($('modes'),M,m,k=>{m=k;go()});
+v.replaceChildren();[words,quiz,type][m](L[l][1])}
+function words(w){w.forEach(([en,km])=>{const r=el('div',null,'word'),d=el('div'),e=el('div',en,'en');e.lang='en';d.append(e,el('div',km,'mut'));r.append(d,btn('ស្តាប់',()=>say(en)));v.append(r)})}
+function end(w){
+if(score>(best[l]||0)){best[l]=score;try{localStorage.setItem('best',JSON.stringify(best))}catch(e){}}
+v.append(el('h2','អ្នកបាន '+score+'/'+w.length),el('p','ពិន្ទុល្អបំផុត៖ '+(best[l]||0),'mut'),btn('ធ្វើម្ដងទៀត',go,'main'))}
+function quiz(w){
+if(i>=w.length)return end(w);
+const [en,km]=w[i], opts=[en,w[(i+1)%w.length][0],w[(i+3)%w.length][0]].sort(()=>Math.random()-.5);
+const msg=el('p'), box=el('div',null,'row');
+v.append(el('p','សំណួរ '+(i+1)+'/'+w.length,'mut'),el('p','«'+km+'» ជាភាសាអង់គ្លេសថាម៉េច?'),box,msg);
+opts.forEach(o=>box.append(btn(o,()=>{
+box.querySelectorAll('button').forEach(b=>b.disabled=true);
+if(o===en){score++;msg.textContent='ត្រូវហើយ!';msg.className='ok'}else{msg.textContent='មិនទាន់ត្រូវទេ។ ចម្លើយគឺ '+en;msg.className='bad'}
+v.append(btn('បន្ទាប់',()=>{i++;draw()},'main'))})))}
+function type(w){
+const [en,km]=w[i%w.length], t=el('div'), inp=el('input'), msg=el('p','ចុចអក្សរតាមខាងលើ','mut');
+t.id='target';t.lang='en';inp.id='typing';inp.autocomplete='off';inp.spellcheck=false;inp.setAttribute('autocapitalize','off');inp.setAttribute('aria-label','ចុចនៅទីនេះ');
+let start=0;
+const paint=()=>{t.replaceChildren(...[...en].map((c,k)=>el('span',c,k<inp.value.length?(inp.value[k]===c?'ok':'bad'):'')))};
+inp.oninput=()=>{if(!start)start=Date.now();paint();
+if(inp.value===en){const s=Math.max((Date.now()-start)/1000,1);inp.disabled=true;msg.className='ok';msg.textContent='ល្អណាស់! ល្បឿន '+Math.round(en.length/5/(s/60))+' ពាក្យក្នុងមួយនាទី';const n=btn('បន្ទាប់',()=>{i++;draw();$('typing').focus()},'main');v.append(n);n.focus()}};
+v.append(el('p',km,'mut'),t,inp,msg);paint()}
+draw();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
+</body></html>
